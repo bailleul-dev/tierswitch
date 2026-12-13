@@ -1,0 +1,580 @@
+# Providers. Ported from freellmapi's server/src/providers (MIT).
+# Fields: see `catalog::Provider`. Override or add entries with the `catalog`
+# setting of tiersurf.toml.
+#
+# None of these has been verified against the live service by this project:
+# the entries are transcribed from the upstream adapters.
+
+[[provider]]
+id = "groq"
+adopt = ""
+name = "Groq"
+base_url = "https://api.groq.com/openai/v1"
+strict_messages = true
+
+[[provider]]
+id = "cerebras"
+adopt = ""
+name = "Cerebras"
+base_url = "https://api.cerebras.ai/v1"
+strict_messages = true
+
+[[provider]]
+id = "bai"
+name = "B.AI"
+base_url = "https://api.b.ai/v1"
+
+[[provider]]
+id = "anyapi"
+name = "AnyAPI"
+base_url = "https://api.anyapi.ai/v1"
+
+[[provider]]
+id = "powertokens"
+name = "PowerTokens"
+base_url = "https://api.powertokens.ai/v1"
+
+[[provider]]
+id = "cheapllm"
+name = "cheapllm.shop"
+base_url = "https://cheapllm.shop/v1"
+timeout_secs = 180
+
+[[provider]]
+id = "tokenreply"
+name = "TokenReply"
+base_url = "https://api.tokenreply.com/v1"
+
+[[provider]]
+id = "radeon"
+name = "AMD Radeon Cloud"
+base_url = "https://developer.amd.com.cn/radeon/api/v1"
+timeout_secs = 600
+force_single_tool_call = true
+
+[[provider]]
+id = "nvidia"
+adopt = ""
+name = "NVIDIA NIM"
+base_url = "https://integrate.api.nvidia.com/v1"
+timeout_secs = 180
+force_single_tool_call = true
+embed_params = { input_type = "query" }
+
+[[provider]]
+id = "mistral"
+name = "Mistral"
+base_url = "https://api.mistral.ai/v1"
+strict_messages = true
+
+[[provider]]
+id = "openrouter"
+adopt = ":free"
+name = "OpenRouter"
+base_url = "https://openrouter.ai/api/v1"
+headers = { "HTTP-Referer" = "https://github.com/bailleul-dev/tiersurf", "X-Title" = "tiersurf" }
+
+[[provider]]
+id = "huggingface"
+name = "HuggingFace Router"
+base_url = "https://router.huggingface.co/v1"
+embed_style = "huggingface"
+embed_url = "https://router.huggingface.co/hf-inference/models/{model}/pipeline/feature-extraction"
+
+[[provider]]
+id = "ollama"
+name = "Ollama Cloud"
+base_url = "https://ollama.com/v1"
+timeout_secs = 120
+
+[[provider]]
+id = "kilo"
+adopt = ":free"
+name = "Kilo Gateway"
+base_url = "https://ai-gateway.kilo.ai/api/v1"
+keyless = true
+
+[[provider]]
+id = "llm7"
+name = "LLM7"
+base_url = "https://api.llm7.io/v1"
+
+[[provider]]
+id = "opencode"
+adopt = "-free"
+name = "OpenCode Zen"
+base_url = "https://opencode.ai/zen/v1"
+
+[[provider]]
+id = "ovh"
+name = "OVH AI Endpoints"
+base_url = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1"
+keyless = true
+
+[[provider]]
+id = "agnes"
+name = "Agnes AI"
+base_url = "https://apihub.agnes-ai.com/v1"
+
+[[provider]]
+id = "reka"
+name = "Reka"
+base_url = "https://api.reka.ai/v1"
+
+[[provider]]
+id = "siliconflow"
+name = "SiliconFlow"
+base_url = "https://api.siliconflow.com/v1"
+
+[[provider]]
+id = "routeway"
+name = "Routeway"
+base_url = "https://api.routeway.ai/v1"
+headers = { "User-Agent" = "Mozilla/5.0 tiersurf/0.1" }
+
+[[provider]]
+id = "bazaarlink"
+name = "BazaarLink"
+base_url = "https://bazaarlink.ai/api/v1"
+
+[[provider]]
+id = "ainative"
+name = "AINative Studio"
+base_url = "https://api.ainative.studio/api/v1"
+
+[[provider]]
+id = "aion"
+name = "Aion Labs"
+base_url = "https://api.aionlabs.ai/v1"
+
+[[provider]]
+id = "requesty"
+name = "Requesty"
+# Its European endpoint.
+base_url = "https://router.eu.requesty.ai/v1"
+billed = true
+
+[[provider]]
+id = "eden"
+name = "Eden AI"
+# Its European endpoint, which only reaches European hosts.
+base_url = "https://api.eu.edenai.run/v3"
+billed = true
+
+[[provider]]
+id = "navy"
+name = "NavyAI"
+base_url = "https://api.navy/v1"
+headers = { "User-Agent" = "tiersurf/0.1" }
+
+[[provider]]
+id = "nara"
+name = "NaraRouter"
+base_url = "https://router.bynara.id/v1"
+
+[[provider]]
+id = "sealion"
+name = "SEA-LION"
+base_url = "https://api.sea-lion.ai/v1"
+
+[[provider]]
+id = "orcarouter"
+name = "OrcaRouter"
+base_url = "https://api.orcarouter.ai/v1"
+
+[[provider]]
+id = "unorouter"
+name = "UnoRouter"
+base_url = "https://api.unorouter.com/v1"
+
+[[provider]]
+id = "xkiro"
+name = "xKiro"
+base_url = "https://api.xkiro.com/v1"
+validate_url = "https://api.xkiro.com/v1/usage"
+
+[[provider]]
+id = "qianfan"
+name = "Baidu Qianfan"
+base_url = "https://qianfan.baidubce.com/v2"
+
+[[provider]]
+id = "volcengine"
+name = "Volcengine Ark"
+base_url = "https://ark.cn-beijing.volces.com/api/v3"
+
+[[provider]]
+id = "longcat"
+name = "LongCat"
+base_url = "https://api.longcat.chat/openai/v1"
+
+[[provider]]
+id = "xfyun"
+name = "iFlytek Spark"
+base_url = "https://spark-api-open.xf-yun.com/v1"
+
+[[provider]]
+id = "google"
+name = "Google Gemini"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+strip_schema_keys = true
+thought_signatures = true
+
+[[provider]]
+id = "cohere"
+name = "Cohere"
+base_url = "https://api.cohere.ai/compatibility/v1"
+flatten_content = true
+strip_schema_keys = true
+drop_params = ["parallel_tool_calls", "reasoning_effort"]
+embed_style = "cohere"
+embed_url = "https://api.cohere.com/v2/embed"
+
+[[provider]]
+id = "cloudflare"
+name = "Cloudflare Workers AI"
+# The key is written "account_id:api_token".
+base_url = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1"
+compound_key = true
+flatten_content = true
+validate_url = "https://api.cloudflare.com/client/v4/user/tokens/verify"
+validate_fallback_url = "https://api.cloudflare.com/client/v4/accounts/{account}/tokens/verify"
+
+[[provider]]
+id = "zai"
+name = "Z.ai (international console of Zhipu)"
+base_url = "https://api.z.ai/api/paas/v4"
+
+[[provider]]
+id = "sail"
+name = "Sail Research"
+kind = "responses"
+background = true
+base_url = "https://api.sailresearch.com/v1"
+timeout_secs = 600
+
+[[provider]]
+id = "aclide"
+name = "Aclide"
+kind = "responses"
+base_url = "https://aclide.com/v1"
+timeout_secs = 120
+
+[[provider]]
+id = "puter"
+name = "Puter"
+kind = "puter"
+base_url = "https://api.puter.com"
+validate_url = "https://api.puter.com/metering/usage"
+timeout_secs = 90
+
+[[provider]]
+id = "jamai"
+name = "JamAI Base"
+# The key is written "project_id:personal_access_token".
+base_url = "https://api.jamaibase.com/api/v1"
+compound_key = true
+headers = { "X-PROJECT-ID" = "{account}" }
+strict_messages = true
+stop_array = true
+drop_params = ["response_format", "parallel_tool_calls", "seed", "reasoning_effort"]
+embed_params = { type = "document", encoding_format = "float" }
+
+[[provider]]
+id = "kado"
+name = "Kado"
+base_url = "https://api.kado.so/v1"
+safety_identifier = true
+key_check = "skip"
+
+[[provider]]
+id = "aihorde"
+name = "AI Horde"
+base_url = "https://oai.aihorde.net/v1"
+keyless = true
+anonymous_key = "0000000000"
+no_stream = true
+min_output_tokens = 16
+stop_array = true
+drop_params = ["tools", "tool_choice", "parallel_tool_calls", "response_format", "frequency_penalty", "presence_penalty", "seed", "reasoning_effort"]
+key_check = "skip"
+timeout_secs = 120
+
+# Embeddings only.
+[[provider]]
+id = "freeai"
+name = "Free.ai"
+base_url = "https://api.free.ai/v1"
+embed_style = "freeai"
+embed_url = "https://api.free.ai/v1/embeddings/"
+key_check = "skip"
+
+# Embeddings only.
+[[provider]]
+id = "roboflow"
+name = "Roboflow"
+base_url = "https://serverless.roboflow.com"
+embed_style = "roboflow"
+embed_url = "https://serverless.roboflow.com/clip/embed_text"
+key_check = "skip"
+
+[[provider]]
+id = "nutrient"
+name = "Nutrient"
+base_url = "https://api.nutrient.io/ai/v1"
+max_completion_tokens = true
+
+[[provider]]
+id = "speka"
+name = "Speka"
+base_url = "https://speka.me/v1"
+key_check = "post"
+embed_params = { encoding_format = "float" }
+
+[[provider]]
+id = "kenari"
+name = "Kenari"
+base_url = "https://kenari.id/v1"
+timeout_secs = 90
+validate_url = "https://kenari.id/v1/account/balance"
+key_check = "unauthorized"
+
+[[provider]]
+id = "kiosapi"
+name = "KiosAPI"
+base_url = "https://api.kiosapi.id/v1"
+timeout_secs = 90
+rpd = 50
+key_check = "skip"
+
+[[provider]]
+id = "typhoon"
+name = "Typhoon"
+base_url = "https://api.opentyphoon.ai/v1"
+key_check = "post"
+
+[[provider]]
+id = "plugsky"
+name = "Plugsky"
+base_url = "https://plugsky.com/v1"
+validate_url = "https://plugsky.com/v1/plugsky/usage"
+
+[[provider]]
+id = "inferbase"
+name = "Inferbase"
+base_url = "https://api.inferbase.ai/v1"
+validate_url = "https://api.inferbase.ai/api/v1/inference/credits"
+max_output_tokens = 1024
+embed_params = { encoding_format = "float" }
+
+[[provider]]
+id = "simplellm"
+name = "SimpleLLM"
+base_url = "https://api.simplellm.eu/v1"
+validate_url = "https://api.simplellm.eu/v1/rate-limit"
+stop_array = true
+
+[[provider]]
+id = "llmtr"
+name = "LLMTR"
+base_url = "https://llmtr.com/v1"
+key_check = "skip"
+
+[[provider]]
+id = "gizmo"
+name = "Gizmo"
+base_url = "https://api.gizmoplatforms.com/api/v1"
+strict_messages = true
+flatten_content = true
+max_output_tokens = 32768
+drop_params = ["tools", "tool_choice", "parallel_tool_calls", "response_format", "frequency_penalty", "presence_penalty", "seed", "reasoning_effort"]
+
+[[provider]]
+id = "blockrun"
+name = "BlockRun"
+base_url = "https://api.blockrun.ai/v1"
+validate_url = "https://api.blockrun.ai/v1/account"
+
+[[provider]]
+id = "moondream"
+name = "Moondream"
+base_url = "https://api.moondream.ai/v1"
+strict_messages = true
+max_completion_tokens = true
+max_output_tokens = 4096
+drop_params = ["tools", "tool_choice", "parallel_tool_calls", "stop", "response_format", "frequency_penalty", "presence_penalty", "seed", "reasoning_effort"]
+
+[[provider]]
+id = "nabh"
+name = "nabh.cloud"
+base_url = "https://api.nabh.cloud/v1"
+
+[[provider]]
+id = "zro"
+name = "Zro (MoonMath.ai)"
+base_url = "https://zro.moonmath.ai/v1"
+
+[[provider]]
+id = "novai"
+name = "NovAI"
+base_url = "https://aiapi-pro.com/v1"
+key_check = "skip"
+
+[[provider]]
+id = "freeinference"
+name = "FreeInference"
+base_url = "https://freeinference.org/v1"
+key_check = "skip"
+embed_params = { encoding_format = "float" }
+
+[[provider]]
+id = "meganova"
+name = "MegaNova"
+base_url = "https://api.meganova.ai/v1"
+key_check = "skip"
+
+[[provider]]
+id = "voidai"
+name = "VoidAI"
+base_url = "https://api.voidai.app/v1"
+validate_url = "https://api.voidai.app/v1/credits"
+
+[[provider]]
+id = "munito"
+name = "Munito AI"
+base_url = "https://api.munito.ai/inference/v1"
+headers = { "munito-service-tier" = "flex" }
+key_check = "skip"
+
+[[provider]]
+id = "freemodel"
+name = "FreeModel"
+base_url = "https://freemodel.in/v1"
+key_check = "skip"
+
+[[provider]]
+id = "beatapi"
+name = "BeatAPI"
+base_url = "https://api.beatapi.io/v1"
+
+[[provider]]
+id = "apinex"
+name = "APINex"
+base_url = "https://api.apinex.bond/v1"
+validate_url = "https://api.apinex.bond/v1/balance"
+
+[[provider]]
+id = "onomeo"
+name = "onomeo"
+base_url = "https://onomeo.com/v1"
+key_check = "unauthorized"
+
+[[provider]]
+id = "iteracompute"
+name = "IteraCompute"
+base_url = "https://api.iteracompute.com/v1"
+timeout_secs = 120
+key_check = "skip"
+
+[[provider]]
+id = "electronhub"
+name = "ElectronHub"
+base_url = "https://api.electronhub.ai/v1"
+timeout_secs = 90
+validate_url = "https://api.electronhub.ai/v1/user/me"
+embed_params = { encoding_format = "float" }
+
+[[provider]]
+id = "experiential"
+name = "Experiential Labs"
+base_url = "https://api.experientiallabs.ai/v1"
+# Several of its Claude routes refuse sampling parameters.
+drop_params = ["temperature", "top_p"]
+
+[[provider]]
+id = "router9"
+name = "Router9"
+base_url = "https://api.router9.com/v1"
+key_check = "post"
+
+[[provider]]
+id = "septor"
+name = "Septor Labs"
+base_url = "https://api.septorlabs.com/v1"
+headers = { "User-Agent" = "tiersurf/0.1" }
+
+[[provider]]
+id = "clod"
+name = "CLōD"
+base_url = "https://api.clod.io/v1"
+headers = { "User-Agent" = "tiersurf/0.1" }
+
+[[provider]]
+id = "meldport"
+name = "Meldport"
+base_url = "https://api.meldport.com/v1"
+headers = { "X-Meldport-Funding" = "promo" }
+
+[[provider]]
+id = "silvr"
+name = "SilvR AI"
+base_url = "https://api.silvrai.net/v1"
+key_check = "skip"
+
+[[provider]]
+id = "blaze"
+name = "BlazeAPI"
+base_url = "https://api.blazeapi.org/paid/v1"
+validate_url = "https://api.blazeapi.org/paid/v1/usage"
+
+[[provider]]
+id = "lucidity"
+name = "Lucidity Composite"
+base_url = "https://composite.lucidity.sh/v1"
+
+[[provider]]
+id = "airforce"
+name = "Api.Airforce"
+base_url = "https://api.airforce/v1"
+rpm = 1
+
+[[provider]]
+id = "dreamprompting"
+name = "DreamPrompting"
+base_url = "https://dreamprompting.com/api/v1"
+
+[[provider]]
+id = "waterfall"
+name = "Waterfall"
+base_url = "https://api.getwaterfall.org/v1"
+
+[[provider]]
+id = "logfare"
+name = "Logfare"
+base_url = "https://logfare.ai/v1"
+
+[[provider]]
+id = "llmkiwi"
+name = "LLM.kiwi"
+base_url = "https://api.llm.kiwi/v1"
+rpm = 20
+key_check = "post"
+
+[[provider]]
+id = "pollinations"
+name = "Pollinations"
+base_url = "https://gen.pollinations.ai/v1"
+validate_url = "https://gen.pollinations.ai/account/key"
+key_check = "unauthorized"
+
+[[provider]]
+id = "zhipu"
+name = "Zhipu AI"
+base_url = "https://open.bigmodel.cn/api/paas/v4"
+
+[[provider]]
+id = "modelscope"
+name = "ModelScope"
+base_url = "https://api-inference.modelscope.cn/v1"
+timeout_secs = 90
+key_check = "post"

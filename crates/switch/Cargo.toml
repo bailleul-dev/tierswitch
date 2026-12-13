@@ -1,0 +1,28 @@
+[package]
+name = "tierswitch"
+description = "Switch among language model providers, free and paid: in the order you set, falling back key by key, model by model, provider by provider, within each key's free quotas."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+tierswitch-core.workspace = true
+jiff.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["sync", "time", "rt"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tierswitch-memory.workspace = true
+tierswitch-testkit.workspace = true
+tierswitch-catalog.workspace = true
+tokio = { workspace = true, features = ["rt", "macros"] }
+tierswitch-sqlite.workspace = true
+tierswitch-reqwest.workspace = true
+
+[lints]
+workspace = true

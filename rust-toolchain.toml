@@ -1,0 +1,6 @@
+# One Rust for every machine and CI: rustfmt and clippy change between
+# releases, so `make check` must mean the same thing everywhere.
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

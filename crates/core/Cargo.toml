@@ -1,0 +1,22 @@
+[package]
+name = "tierswitch-core"
+description = "The pure core of tierswitch: providers' order and mode, their health, keys, free quotas and how a request fails over; and the ports its runtime needs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jiff = { workspace = true, features = ["serde"] }
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+bytes.workspace = true
+futures-core.workspace = true
+futures-util.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,22 @@
+[package]
+name = "tierswitch-sqlite"
+description = "Reference SQLite store for tierswitch: the routing, the providers' keys, what each key used and what is left aside."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jiff.workspace = true
+tierswitch-core.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+
+[dev-dependencies]
+tierswitch-testkit.workspace = true
+tokio = { workspace = true, features = ["rt", "macros"] }
+
+[lints]
+workspace = true

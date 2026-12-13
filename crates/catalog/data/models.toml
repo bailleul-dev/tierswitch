@@ -1,0 +1,1114 @@
+# Models, seeded from the model data in freellmapi's migrations (MIT), as of
+# upstream commit d81bf179. Free tiers change often: check with
+# `tiersurf models --discover <provider>` and override entries in a local file.
+#
+# intelligence / speed are ranks: lower is better. Quotas are per key.
+
+[[model]]
+provider = "google"
+id = "gemini-3.1-pro-preview"
+name = "Gemini 3.1 Pro Preview"
+intelligence = 1
+speed = 8
+rpm = 5
+rpd = 20
+tpm = 250000
+context = 1048576
+tools = true
+vision = true
+enabled = false
+
+[[model]]
+provider = "cloudflare"
+id = "@cf/moonshotai/kimi-k2.6"
+name = "Kimi K2.6 (CF)"
+intelligence = 2
+speed = 11
+context = 262144
+tools = true
+
+[[model]]
+provider = "google"
+id = "gemini-3.5-flash"
+name = "Gemini 3.5 Flash"
+intelligence = 3
+speed = 5
+rpm = 10
+rpd = 20
+tpm = 250000
+context = 1048576
+tools = true
+vision = true
+
+[[model]]
+provider = "huggingface"
+id = "moonshotai/Kimi-K2.6"
+name = "Kimi K2.6 (HF)"
+intelligence = 3
+speed = 9
+context = 262144
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "moonshotai/kimi-k2.6:free"
+name = "Kimi K2.6 (OR free)"
+intelligence = 3
+speed = 9
+rpm = 20
+rpd = 200
+context = 262144
+tools = true
+
+[[model]]
+provider = "huggingface"
+id = "deepseek-ai/DeepSeek-V4-Flash"
+name = "DeepSeek V4 Flash (HF)"
+intelligence = 4
+speed = 9
+context = 131072
+tools = true
+
+[[model]]
+provider = "ollama"
+id = "cogito-2.1:671b"
+name = "Cogito 2.1 671B (Ollama)"
+intelligence = 4
+speed = 9
+context = 131072
+
+[[model]]
+provider = "opencode"
+id = "deepseek-v4-flash-free"
+name = "DeepSeek V4 Flash Free (OpenCode Zen)"
+intelligence = 4
+speed = 4
+rpm = 20
+rpd = 200
+context = 131072
+tools = true
+
+[[model]]
+provider = "opencode"
+id = "minimax-m3-free"
+name = "MiniMax M3 Free (OpenCode Zen)"
+intelligence = 4
+speed = 4
+rpm = 20
+rpd = 200
+context = 131072
+tools = true
+enabled = false
+
+[[model]]
+provider = "ollama"
+id = "kimi-k2-thinking"
+name = "Kimi K2 Thinking (Ollama)"
+intelligence = 5
+speed = 9
+context = 131072
+tools = true
+enabled = false
+
+[[model]]
+provider = "openrouter"
+id = "openrouter/owl-alpha"
+name = "Owl Alpha (OR-house)"
+intelligence = 5
+speed = 9
+rpm = 20
+rpd = 200
+context = 1048576
+
+[[model]]
+provider = "opencode"
+id = "nemotron-3-ultra-free"
+name = "Nemotron 3 Ultra Free (OpenCode Zen)"
+intelligence = 7
+speed = 4
+rpm = 20
+rpd = 200
+context = 131072
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "nvidia/nemotron-3-ultra-550b-a55b:free"
+name = "Nemotron 3 Ultra 550B (free, slow)"
+intelligence = 7
+speed = 11
+rpm = 20
+rpd = 200
+context = 1000000
+tools = true
+enabled = false
+
+[[model]]
+provider = "google"
+id = "gemini-3-flash-preview"
+name = "Gemini 3 Flash Preview"
+intelligence = 11
+speed = 5
+rpm = 10
+rpd = 20
+tpm = 250000
+context = 1048576
+tools = true
+vision = true
+
+[[model]]
+provider = "huggingface"
+id = "Qwen/Qwen3-Coder-Next"
+name = "Qwen3-Coder Next (HF)"
+intelligence = 103
+speed = 9
+context = 262144
+tools = true
+
+[[model]]
+provider = "ollama"
+id = "qwen3-coder-next"
+name = "Qwen3-Coder Next (Ollama)"
+intelligence = 103
+speed = 9
+context = 262144
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "qwen/qwen3-next-80b-a3b-instruct:free"
+name = "Qwen3-Next 80B (free)"
+intelligence = 103
+speed = 9
+rpm = 20
+rpd = 200
+context = 262144
+tools = true
+
+[[model]]
+provider = "ollama"
+id = "deepseek-v3.2"
+name = "DeepSeek V3.2 (Ollama)"
+intelligence = 104
+speed = 9
+context = 131072
+tools = true
+enabled = false
+
+[[model]]
+provider = "cerebras"
+id = "gpt-oss-120b"
+name = "GPT-OSS 120B (Cerebras)"
+intelligence = 106
+speed = 1
+rpm = 5
+rpd = 2400
+tpm = 30000
+tpd = 1000000
+context = 131072
+tools = true
+
+[[model]]
+provider = "groq"
+id = "groq/compound"
+name = "Compound (Groq)"
+intelligence = 106
+speed = 2
+rpm = 30
+rpd = 250
+tpm = 70000
+context = 131072
+
+[[model]]
+provider = "groq"
+id = "openai/gpt-oss-120b"
+name = "GPT-OSS 120B (Groq)"
+intelligence = 106
+speed = 2
+rpm = 30
+rpd = 1000
+tpm = 8000
+tpd = 200000
+context = 131072
+tools = true
+
+[[model]]
+provider = "ollama"
+id = "glm-4.7"
+name = "GLM-4.7 (Ollama)"
+intelligence = 106
+speed = 9
+context = 131072
+tools = true
+
+[[model]]
+provider = "ollama"
+id = "gpt-oss:120b"
+name = "GPT-OSS 120B (Ollama)"
+intelligence = 106
+speed = 9
+context = 131072
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "openai/gpt-oss-120b:free"
+name = "GPT-OSS 120B (free)"
+intelligence = 106
+speed = 9
+rpm = 20
+rpd = 200
+context = 131072
+tools = true
+
+[[model]]
+provider = "cloudflare"
+id = "@cf/nvidia/nemotron-3-120b-a12b"
+name = "Nemotron 3 120B (CF)"
+intelligence = 109
+speed = 11
+context = 262144
+
+[[model]]
+provider = "openrouter"
+id = "nvidia/nemotron-3-super-120b-a12b:free"
+name = "Nemotron 3 Super 120B (free)"
+intelligence = 109
+speed = 9
+rpm = 20
+rpd = 200
+context = 1000000
+tools = true
+
+[[model]]
+provider = "opencode"
+id = "big-pickle"
+name = "Big Pickle (OpenCode Zen, stealth)"
+intelligence = 110
+speed = 4
+rpm = 20
+rpd = 200
+context = 131072
+
+[[model]]
+provider = "opencode"
+id = "nemotron-3-super-free"
+name = "Nemotron 3 Super Free (OpenCode Zen)"
+intelligence = 112
+speed = 4
+rpm = 20
+rpd = 200
+context = 131072
+tools = true
+enabled = false
+
+[[model]]
+provider = "cohere"
+id = "command-a-reasoning-08-2025"
+name = "Command A Reasoning (08-2025)"
+intelligence = 113
+speed = 11
+rpm = 20
+rpd = 33
+context = 256000
+tools = true
+
+[[model]]
+provider = "kilo"
+id = "poolside/laguna-m.1:free"
+name = "Poolside Laguna M.1 (Kilo)"
+intelligence = 113
+speed = 8
+context = 262144
+
+[[model]]
+provider = "mistral"
+id = "magistral-medium-latest"
+name = "Magistral Medium"
+intelligence = 113
+speed = 8
+rpm = 2
+tpm = 500000
+context = 131072
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "poolside/laguna-m.1:free"
+name = "Poolside Laguna M.1 (free)"
+intelligence = 113
+speed = 9
+rpm = 20
+rpd = 200
+context = 131072
+
+[[model]]
+provider = "mistral"
+id = "mistral-medium-latest"
+name = "Mistral Medium 3.5"
+intelligence = 114
+speed = 8
+rpm = 2
+tpm = 500000
+context = 131072
+tools = true
+
+[[model]]
+provider = "zhipu"
+id = "glm-4.5-flash"
+name = "GLM-4.5 Flash"
+intelligence = 115
+speed = 4
+tpd = 1000000
+context = 131072
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "nousresearch/hermes-3-llama-3.1-405b:free"
+name = "Hermes 3 405B (free)"
+intelligence = 117
+speed = 9
+rpm = 20
+rpd = 200
+context = 131072
+
+[[model]]
+provider = "google"
+id = "gemini-3.1-flash-lite-preview"
+name = "Gemini 3.1 Flash-Lite Preview"
+intelligence = 118
+speed = 3
+rpm = 15
+rpd = 20
+tpm = 250000
+context = 1048576
+tools = true
+vision = true
+
+[[model]]
+provider = "zhipu"
+id = "glm-4.7-flash"
+name = "GLM-4.7 Flash"
+intelligence = 118
+speed = 4
+tpd = 1000000
+context = 131072
+tools = true
+
+[[model]]
+provider = "google"
+id = "gemma-4-31b-it"
+name = "Gemma 4 31B IT"
+intelligence = 119
+speed = 4
+rpm = 15
+rpd = 1000
+tpm = 250000
+context = 32768
+
+[[model]]
+provider = "openrouter"
+id = "google/gemma-4-31b-it:free"
+name = "Gemma 4 31B (free)"
+intelligence = 119
+speed = 9
+rpm = 20
+rpd = 200
+context = 262144
+
+[[model]]
+provider = "google"
+id = "gemma-4-26b-a4b-it"
+name = "Gemma 4 26B IT"
+intelligence = 120
+speed = 4
+rpm = 15
+rpd = 1000
+tpm = 250000
+context = 32768
+
+[[model]]
+provider = "zhipu"
+id = "glm-4.6v-flash"
+name = "GLM-4.6V Flash"
+intelligence = 121
+speed = 4
+context = 131072
+tools = true
+vision = true
+
+[[model]]
+provider = "cloudflare"
+id = "@cf/google/gemma-4-26b-a4b-it"
+name = "Gemma 4 26B-A4B it (CF)"
+intelligence = 122
+speed = 11
+context = 262144
+
+[[model]]
+provider = "kilo"
+id = "nvidia/nemotron-3-super-120b-a12b:free"
+name = "Nemotron 3 Super 120B (Kilo)"
+intelligence = 122
+speed = 9
+context = 262144
+tools = true
+
+[[model]]
+provider = "ollama"
+id = "gemma4:31b"
+name = "Gemma 4 31B (Ollama)"
+intelligence = 122
+speed = 10
+context = 131072
+
+[[model]]
+provider = "openrouter"
+id = "google/gemma-4-26b-a4b-it:free"
+name = "Gemma 4 26B-A4B (free)"
+intelligence = 122
+speed = 9
+rpm = 20
+rpd = 200
+context = 262144
+
+[[model]]
+provider = "ollama"
+id = "qwen3-coder:480b"
+name = "Qwen3-Coder 480B (Ollama)"
+intelligence = 202
+speed = 9
+context = 262144
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "qwen/qwen3-coder:free"
+name = "Qwen3 Coder (free)"
+intelligence = 202
+speed = 9
+rpm = 20
+rpd = 200
+context = 1048576
+tools = true
+
+[[model]]
+provider = "ollama"
+id = "mistral-large-3:675b"
+name = "Mistral Large 3 675B (Ollama)"
+intelligence = 203
+speed = 9
+context = 131072
+tools = true
+enabled = false
+
+[[model]]
+provider = "cloudflare"
+id = "@cf/qwen/qwen3-30b-a3b-fp8"
+name = "Qwen3 30B-A3B fp8 (CF)"
+intelligence = 207
+speed = 11
+context = 131072
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "z-ai/glm-4.5-air:free"
+name = "GLM-4.5 Air (free)"
+intelligence = 207
+speed = 9
+rpm = 20
+rpd = 200
+context = 131072
+tools = true
+
+[[model]]
+provider = "ollama"
+id = "devstral-2:123b"
+name = "Devstral 2 123B (Ollama)"
+intelligence = 208
+speed = 10
+context = 131072
+tools = true
+
+[[model]]
+provider = "cloudflare"
+id = "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b"
+name = "DeepSeek R1 Distill Qwen 32B (CF)"
+intelligence = 209
+speed = 11
+context = 131072
+tools = true
+
+[[model]]
+provider = "kilo"
+id = "stepfun/step-3.7-flash:free"
+name = "StepFun Step 3.7 Flash (Kilo)"
+intelligence = 214
+speed = 3
+context = 262144
+
+[[model]]
+provider = "mistral"
+id = "mistral-small-latest"
+name = "Mistral Small 4"
+intelligence = 214
+speed = 8
+rpm = 2
+tpm = 500000
+context = 262144
+tools = true
+
+[[model]]
+provider = "opencode"
+id = "mimo-v2.5-free"
+name = "MiMo-V2.5 Free (OpenCode Zen)"
+intelligence = 214
+speed = 4
+rpm = 20
+rpd = 200
+context = 131072
+
+[[model]]
+provider = "kilo"
+id = "poolside/laguna-xs.2:free"
+name = "Poolside Laguna XS.2 (Kilo)"
+intelligence = 216
+speed = 4
+context = 262144
+
+[[model]]
+provider = "mistral"
+id = "devstral-latest"
+name = "Devstral"
+intelligence = 216
+speed = 8
+rpm = 2
+tpm = 500000
+context = 262144
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "meta-llama/llama-3.3-70b-instruct:free"
+name = "Llama 3.3 70B (free)"
+intelligence = 217
+speed = 9
+rpm = 20
+rpd = 200
+context = 131072
+tools = true
+
+[[model]]
+provider = "groq"
+id = "groq/compound-mini"
+name = "Compound Mini (Groq)"
+intelligence = 218
+speed = 2
+rpm = 30
+rpd = 250
+tpm = 70000
+context = 131072
+
+[[model]]
+provider = "groq"
+id = "openai/gpt-oss-20b"
+name = "GPT-OSS 20B (Groq)"
+intelligence = 218
+speed = 2
+rpm = 30
+rpd = 1000
+tpm = 8000
+tpd = 200000
+context = 131072
+tools = true
+
+[[model]]
+provider = "groq"
+id = "openai/gpt-oss-safeguard-20b"
+name = "GPT-OSS Safeguard 20B (Groq)"
+intelligence = 218
+speed = 2
+rpm = 30
+rpd = 1000
+tpm = 8000
+tpd = 200000
+context = 131072
+tools = true
+
+[[model]]
+provider = "ollama"
+id = "gpt-oss:20b"
+name = "GPT-OSS 20B (Ollama)"
+intelligence = 218
+speed = 10
+context = 131072
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "openai/gpt-oss-20b:free"
+name = "GPT-OSS 20B (free)"
+intelligence = 218
+speed = 9
+rpm = 20
+rpd = 200
+context = 131072
+tools = true
+
+[[model]]
+provider = "pollinations"
+id = "openai-fast"
+name = "GPT-OSS 20B (Pollinations)"
+intelligence = 218
+speed = 10
+context = 131072
+
+[[model]]
+provider = "groq"
+id = "qwen/qwen3-32b"
+name = "Qwen3 32B (Groq)"
+intelligence = 219
+speed = 2
+rpm = 60
+rpd = 1000
+tpm = 6000
+tpd = 500000
+context = 131072
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "nvidia/nemotron-3-nano-30b-a3b:free"
+name = "Nemotron 3 Nano 30B (free)"
+intelligence = 222
+speed = 9
+rpm = 20
+rpd = 200
+context = 262144
+
+[[model]]
+provider = "openrouter"
+id = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+name = "Nemotron 3 Nano 30B Reasoning (free)"
+intelligence = 223
+speed = 9
+rpm = 20
+rpd = 200
+context = 262144
+
+[[model]]
+provider = "openrouter"
+id = "cognitivecomputations/dolphin-mistral-24b-venice-edition:free"
+name = "Dolphin Mistral 24B Venice (free)"
+intelligence = 225
+speed = 9
+rpm = 20
+rpd = 200
+context = 32768
+
+[[model]]
+provider = "openrouter"
+id = "nvidia/nemotron-nano-12b-v2-vl:free"
+name = "Nemotron Nano 12B VL (free)"
+intelligence = 226
+speed = 9
+rpm = 20
+rpd = 200
+context = 128000
+tools = true
+vision = true
+
+[[model]]
+provider = "openrouter"
+id = "poolside/laguna-xs.2:free"
+name = "Poolside Laguna XS.2 (free)"
+intelligence = 226
+speed = 10
+rpm = 20
+rpd = 200
+context = 131072
+
+[[model]]
+provider = "cohere"
+id = "command-a-03-2025"
+name = "Command-A (03-2025)"
+intelligence = 227
+speed = 11
+rpm = 20
+rpd = 33
+context = 131072
+tools = true
+
+[[model]]
+provider = "openrouter"
+id = "nvidia/nemotron-nano-9b-v2:free"
+name = "Nemotron Nano 9B v2 (free)"
+intelligence = 228
+speed = 10
+rpm = 20
+rpd = 200
+context = 128000
+
+[[model]]
+provider = "mistral"
+id = "codestral-latest"
+name = "Codestral"
+intelligence = 311
+speed = 6
+rpm = 2
+tpm = 500000
+context = 256000
+tools = true
+
+[[model]]
+provider = "llm7"
+id = "codestral-latest"
+name = "Codestral (LLM7)"
+intelligence = 316
+speed = 8
+rpm = 100
+context = 32000
+tools = true
+
+[[model]]
+provider = "cohere"
+id = "command-r-08-2024"
+name = "Command R (08-2024)"
+intelligence = 325
+speed = 11
+rpm = 20
+rpd = 33
+context = 131072
+tools = true
+
+[[model]]
+provider = "cerebras"
+id = "llama3.1-8b"
+name = "Llama 3.1 8B (Cerebras)"
+intelligence = 328
+speed = 1
+rpm = 5
+rpd = 2400
+tpm = 30000
+tpd = 1000000
+context = 131072
+enabled = false
+
+[[model]]
+provider = "groq"
+id = "llama-3.1-8b-instant"
+name = "Llama 3.1 8B Instant"
+intelligence = 328
+speed = 2
+rpm = 30
+rpd = 14400
+tpm = 6000
+tpd = 500000
+context = 131072
+tools = true
+
+[[model]]
+provider = "mistral"
+id = "ministral-8b-latest"
+name = "Ministral 3 8B"
+intelligence = 328
+speed = 8
+rpm = 2
+tpm = 500000
+context = 262144
+tools = true
+
+[[model]]
+provider = "cloudflare"
+id = "@cf/ibm-granite/granite-4.0-h-micro"
+name = "Granite 4.0 H Micro (CF)"
+intelligence = 329
+speed = 11
+context = 131072
+
+[[model]]
+provider = "openrouter"
+id = "liquid/lfm-2.5-1.2b-instruct:free"
+name = "Liquid LFM 2.5 1.2B (free)"
+intelligence = 330
+speed = 10
+rpm = 20
+rpd = 200
+context = 32768
+
+[[model]]
+provider = "openrouter"
+id = "liquid/lfm-2.5-1.2b-thinking:free"
+name = "Liquid LFM 2.5 1.2B Thinking (free)"
+intelligence = 330
+speed = 10
+rpm = 20
+rpd = 200
+context = 32768
+
+[[model]]
+provider = "openrouter"
+id = "meta-llama/llama-3.2-3b-instruct:free"
+name = "Llama 3.2 3B (free)"
+intelligence = 330
+speed = 9
+rpm = 20
+rpd = 200
+context = 131072
+
+[[model]]
+provider = "nvidia"
+id = "moonshotai/kimi-k3.1-pro"
+name = "Kimi K3.1 Pro (NV)"
+intelligence = 2
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+
+[[model]]
+provider = "nvidia"
+id = "z-ai/glm-5.3-flash"
+name = "GLM-5.3 Flash (NV)"
+intelligence = 4
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+
+[[model]]
+provider = "nvidia"
+id = "minimaxai/minimax-m3.1-flash"
+name = "MiniMax M3.1 Flash (NV)"
+intelligence = 4
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+
+[[model]]
+provider = "nvidia"
+id = "mistralai/mistral-large-4-1t-a52b"
+name = "Mistral Large 4 (NV)"
+intelligence = 5
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+
+[[model]]
+provider = "nvidia"
+id = "nvidia/nemotron-3-ultra-550b-a55b"
+name = "Nemotron 3 Ultra 550B (NV)"
+intelligence = 6
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+
+[[model]]
+provider = "nvidia"
+id = "stepfun-ai/step-5-preview"
+name = "Step 5 Preview (NV)"
+intelligence = 8
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+
+[[model]]
+provider = "nvidia"
+id = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+name = "Nemotron 3.5 Super VL 120B (NV)"
+intelligence = 100
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+vision = true
+
+[[model]]
+provider = "nvidia"
+id = "thinkingmachines/inkling-2-small"
+name = "Inkling 2 Small (NV)"
+intelligence = 150
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+
+[[model]]
+provider = "nvidia"
+id = "poolside/laguna-xs-2.1"
+name = "Laguna XS 2.1 (NV)"
+intelligence = 160
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+
+[[model]]
+provider = "nvidia"
+id = "nvidia/nemotron-3.5-lightning-30b-a3b"
+name = "Nemotron 3.5 Lightning 30B (NV)"
+intelligence = 200
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+
+[[model]]
+provider = "nvidia"
+id = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+name = "Nemotron 3 Nano Omni 30B (NV)"
+intelligence = 210
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+vision = true
+
+[[model]]
+provider = "nvidia"
+id = "google/gemma-3-12b-it"
+name = "Gemma 3 12B (NV)"
+intelligence = 300
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+vision = true
+
+[[model]]
+provider = "nvidia"
+id = "thinkingmachines/inkling-2-mini"
+name = "Inkling 2 Mini (NV)"
+intelligence = 310
+speed = 9
+rpm = 40
+context = 131072
+tools = true
+
+[[model]]
+provider = "nvidia"
+id = "nvidia/nemotron-3.5-bolt-e4b"
+name = "Nemotron 3.5 Bolt (NV)"
+intelligence = 320
+speed = 9
+rpm = 40
+context = 32768
+tools = true
+
+[[model]]
+provider = "groq"
+id = "qwen/qwen3.8-27b"
+name = "Qwen3.8 27B (Groq)"
+intelligence = 105
+speed = 2
+rpm = 30
+rpd = 1000
+tpm = 6000
+context = 131072
+tools = true
+vision = true
+
+[[model]]
+provider = "requesty"
+id = "mistral/mistral-large-4"
+name = "Mistral Large 4 (Requesty)"
+intelligence = 20
+context = 131072
+tools = true
+
+[[model]]
+provider = "requesty"
+id = "mistral/mistral-medium-3-5"
+name = "Mistral Medium 3.5 (Requesty)"
+intelligence = 100
+context = 131072
+tools = true
+
+[[model]]
+provider = "requesty"
+id = "mistral/mistral-small-2603"
+name = "Mistral Small (Requesty)"
+intelligence = 200
+context = 131072
+tools = true
+
+[[model]]
+provider = "eden"
+id = "mistral/mistral-large-4"
+name = "Mistral Large 4 (Eden AI)"
+intelligence = 20
+context = 131072
+tools = true
+
+[[model]]
+provider = "eden"
+id = "mistral/mistral-medium-3-5"
+name = "Mistral Medium 3.5 (Eden AI)"
+intelligence = 100
+context = 131072
+tools = true
+
+[[model]]
+provider = "eden"
+id = "mistral/mistral-small-latest"
+name = "Mistral Small (Eden AI)"
+intelligence = 200
+context = 131072
+tools = true
+
+[[model]]
+provider = "mistral"
+id = "mistral-large-latest"
+name = "Mistral Large"
+intelligence = 20
+context = 131072
+tools = true
+
+[[embedding]]
+provider = "google"
+id = "gemini-embedding-001"
+family = "gemini-embedding-001"
+dimensions = 3072
+
+[[embedding]]
+provider = "cloudflare"
+id = "@cf/baai/bge-m3"
+family = "bge-m3"
+dimensions = 1024
+
+[[embedding]]
+provider = "huggingface"
+id = "BAAI/bge-m3"
+family = "bge-m3"
+dimensions = 1024
+
+[[embedding]]
+provider = "cohere"
+id = "embed-v4.0"
+family = "embed-v4.0"
+dimensions = 1536
+enabled = false
+
+[[embedding]]
+provider = "cloudflare"
+id = "@cf/google/embeddinggemma-300m"
+family = "embeddinggemma-300m"
+dimensions = 768
+
+[[embedding]]
+provider = "openrouter"
+id = "nvidia/llama-nemotron-embed-vl-1b-v2"
+family = "llama-nemotron-embed-vl-1b-v2"
+dimensions = 2048
+
+[[embedding]]
+provider = "cloudflare"
+id = "@cf/qwen/qwen3-embedding-0.6b"
+family = "qwen3-embedding-0.6b"
+dimensions = 1024

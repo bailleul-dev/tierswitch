@@ -1,0 +1,69 @@
+# Paid providers: billed per use, each with its model for every tier it
+# fills. Written for tierswitch (MIT). Out of credit, a provider answers 402
+# and is left aside a day.
+#
+# `extra_body` is added to every request. OpenRouter-style routers get a
+# `provider` object that refuses hosts keeping what they are sent and asks
+# for hosts that honour every parameter (tools, JSON schemas).
+
+[[provider]]
+id = "mistral"
+name = "Mistral"
+base_url = "https://api.mistral.ai/v1"
+credits_url = "https://console.mistral.ai/billing"
+[provider.tiers]
+embed = "mistral-embed"
+small = "mistral-small-latest"
+medium = "mistral-medium-latest"
+large = "mistral-large-latest"
+
+[[provider]]
+id = "openrouter"
+name = "OpenRouter"
+base_url = "https://openrouter.ai/api/v1"
+credits_url = "https://openrouter.ai/settings/credits"
+[provider.tiers]
+embed = "mistralai/mistral-embed-2312"
+small = "mistralai/mistral-small-2603"
+medium = "mistralai/mistral-medium-3-5"
+large = "mistralai/mistral-large-4-0"
+[provider.extra_body.provider]
+data_collection = "deny"
+require_parameters = true
+
+# Its European endpoint; it takes no field that refuses a host, so the
+# models are Mistral's own, served by Mistral. No embeddings.
+[[provider]]
+id = "requesty"
+name = "Requesty"
+base_url = "https://router.eu.requesty.ai/v1"
+credits_url = "https://app.requesty.ai/settings/billing"
+[provider.tiers]
+small = "mistral/mistral-small-2603"
+medium = "mistral/mistral-medium-3-5"
+large = "mistral/mistral-large-4"
+
+# OpenRouter's catalogue and routing, with no markup.
+[[provider]]
+id = "kilo"
+name = "Kilo"
+base_url = "https://ai-gateway.kilo.ai/api/v1"
+credits_url = "https://app.kilo.ai/profile"
+[provider.tiers]
+small = "mistralai/mistral-small-2603"
+medium = "mistralai/mistral-medium-3-5"
+large = "mistralai/mistral-large-4-0"
+[provider.extra_body.provider]
+data_collection = "deny"
+require_parameters = true
+
+# Its European endpoint, which only reaches European hosts. No embeddings.
+[[provider]]
+id = "eden"
+name = "Eden AI"
+base_url = "https://api.eu.edenai.run/v3"
+credits_url = "https://app.edenai.run"
+[provider.tiers]
+small = "mistral/mistral-small-latest"
+medium = "mistral/mistral-medium-3-5"
+large = "mistral/mistral-large-4"

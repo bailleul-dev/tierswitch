@@ -1,0 +1,21 @@
+[package]
+name = "tierswitch-reqwest"
+description = "Reference transport for tierswitch, on reqwest: requests sent over HTTPS, responses streamed."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+tierswitch-core.workspace = true
+reqwest.workspace = true
+futures-util.workspace = true
+tokio = { workspace = true, features = ["time"] }
+
+[dev-dependencies]
+tierswitch-testkit.workspace = true
+
+[lints]
+workspace = true
