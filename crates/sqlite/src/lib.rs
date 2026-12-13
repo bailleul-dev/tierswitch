@@ -1,8 +1,10 @@
 //! # tierswitch-sqlite
 //!
-//! The reference [`RoutingStore`], [`KeyStore`] and [`Ledger`] adapter, on
-//! SQLite: the routing of language model providers, kept as one JSON
-//! document, their keys, what each key used and what is left aside.
+//! The reference [`RoutingStore`], [`KeyStore`], [`Ledger`],
+//! [`CatalogStore`] and [`FindingStore`] adapter, on SQLite: the routing of
+//! language model providers, kept as one JSON document, their keys, what
+//! each key used and what is left aside, a project's own catalogue entries
+//! and what a probe found.
 //!
 //! Keys are kept as they are: open a database encrypted at rest (SQLCipher,
 //! through the options you pass) unless the file is otherwise protected.
@@ -14,8 +16,12 @@ use jiff::Timestamp;
 use sqlx::SqlitePool;
 pub use sqlx::sqlite::SqliteConnectOptions;
 use sqlx::sqlite::SqlitePoolOptions;
-use tierswitch_core::application::{BoxError, KeyStore, Ledger, RoutingStore, StoreError};
+use tierswitch_core::application::{
+    BoxError, CatalogStore, FindingStore, KeyStore, Ledger, RoutingStore, StoreError,
+};
 use tierswitch_core::domain::Routing;
+use tierswitch_core::domain::catalog::{Catalog, EmbeddingSpec, ModelSpec, ProviderSpec};
+use tierswitch_core::domain::discovery::{Finding, Verdict};
 use tierswitch_core::domain::failure::Cooldown;
 use tierswitch_core::domain::keys::{KeyId, ProviderKey, Secret};
 use tierswitch_core::domain::quota::Used;
@@ -280,6 +286,206 @@ impl Ledger for SqliteStore {
             .map_err(classify)?;
         Ok(())
     }
+}
+
+impl CatalogStore for SqliteStore {
+    async fn entries(&self) -> Result<Catalog, StoreError> {
+        let providers: Vec<String> =
+            sqlx::query_scalar("SELECT document FROM catalog_providers ORDER BY id")
+                .fetch_all(&self.pool)
+                .await
+                .map_err(classify)?;
+        let models: Vec<String> =
+            sqlx::query_scalar("SELECT document FROM catalog_models ORDER BY provider, id")
+                .fetch_all(&self.pool)
+                .await
+                .map_err(classify)?;
+        let embeddings: Vec<String> =
+            sqlx::query_scalar("SELECT document FROM catalog_embeddings ORDER BY provider, id")
+                .fetch_all(&self.pool)
+                .await
+                .map_err(classify)?;
+        Ok(Catalog {
+            providers: read_all(&providers)?,
+            models: read_all(&models)?,
+            embeddings: read_all(&embeddings)?,
+        })
+    }
+
+    async fn put_provider(&self, provider: &ProviderSpec) -> Result<(), StoreError> {
+        sqlx::query(
+            "INSERT INTO catalog_providers (id, document) VALUES (?, ?) \
+             ON CONFLICT (id) DO UPDATE SET document = excluded.document",
+        )
+        .bind(&provider.id)
+        .bind(written(provider)?)
+        .execute(&self.pool)
+        .await
+        .map_err(classify)?;
+        Ok(())
+    }
+
+    async fn remove_provider(&self, id: &str) -> Result<bool, StoreError> {
+        let mut tx = self.pool.begin().await.map_err(classify)?;
+        let done = sqlx::query("DELETE FROM catalog_providers WHERE id = ?")
+            .bind(id)
+            .execute(&mut *tx)
+            .await
+            .map_err(classify)?;
+        for table in [Entries::Models, Entries::Embeddings] {
+            sqlx::query(table.remove_all())
+                .bind(id)
+                .execute(&mut *tx)
+                .await
+                .map_err(classify)?;
+        }
+        tx.commit().await.map_err(classify)?;
+        Ok(done.rows_affected() == 1)
+    }
+
+    async fn put_model(&self, model: &ModelSpec) -> Result<(), StoreError> {
+        self.put_entry(Entries::Models, &model.provider, &model.id, written(model)?)
+            .await
+    }
+
+    async fn remove_model(&self, provider: &str, id: &str) -> Result<bool, StoreError> {
+        self.remove_entry(Entries::Models, provider, id).await
+    }
+
+    async fn put_embedding(&self, embedding: &EmbeddingSpec) -> Result<(), StoreError> {
+        self.put_entry(
+            Entries::Embeddings,
+            &embedding.provider,
+            &embedding.id,
+            written(embedding)?,
+        )
+        .await
+    }
+
+    async fn remove_embedding(&self, provider: &str, id: &str) -> Result<bool, StoreError> {
+        self.remove_entry(Entries::Embeddings, provider, id).await
+    }
+}
+
+/// The tables of model and embedding entries.
+#[derive(Clone, Copy)]
+enum Entries {
+    Models,
+    Embeddings,
+}
+
+impl Entries {
+    fn put(self) -> &'static str {
+        match self {
+            Self::Models => {
+                "INSERT INTO catalog_models (provider, id, document) VALUES (?, ?, ?) \
+                 ON CONFLICT (provider, id) DO UPDATE SET document = excluded.document"
+            }
+            Self::Embeddings => {
+                "INSERT INTO catalog_embeddings (provider, id, document) VALUES (?, ?, ?) \
+                 ON CONFLICT (provider, id) DO UPDATE SET document = excluded.document"
+            }
+        }
+    }
+
+    fn remove(self) -> &'static str {
+        match self {
+            Self::Models => "DELETE FROM catalog_models WHERE provider = ? AND id = ?",
+            Self::Embeddings => "DELETE FROM catalog_embeddings WHERE provider = ? AND id = ?",
+        }
+    }
+
+    fn remove_all(self) -> &'static str {
+        match self {
+            Self::Models => "DELETE FROM catalog_models WHERE provider = ?",
+            Self::Embeddings => "DELETE FROM catalog_embeddings WHERE provider = ?",
+        }
+    }
+}
+
+impl SqliteStore {
+    async fn put_entry(
+        &self,
+        table: Entries,
+        provider: &str,
+        id: &str,
+        document: String,
+    ) -> Result<(), StoreError> {
+        sqlx::query(table.put())
+            .bind(provider)
+            .bind(id)
+            .bind(document)
+            .execute(&self.pool)
+            .await
+            .map_err(classify)?;
+        Ok(())
+    }
+
+    async fn remove_entry(
+        &self,
+        table: Entries,
+        provider: &str,
+        id: &str,
+    ) -> Result<bool, StoreError> {
+        let done = sqlx::query(table.remove())
+            .bind(provider)
+            .bind(id)
+            .execute(&self.pool)
+            .await
+            .map_err(classify)?;
+        Ok(done.rows_affected() == 1)
+    }
+}
+
+impl FindingStore for SqliteStore {
+    async fn findings(&self) -> Result<Vec<Finding>, StoreError> {
+        let rows: Vec<(String, String, String, i64)> = sqlx::query_as(
+            "SELECT provider, model, verdict, checked_at FROM model_findings \
+             ORDER BY provider, model",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(classify)?;
+        rows.into_iter()
+            .map(|(provider, model, verdict, checked_at)| {
+                Ok(Finding {
+                    provider,
+                    model,
+                    verdict: read::<Verdict>(&verdict)?,
+                    checked_at: Timestamp::from_millisecond(checked_at)
+                        .map_err(|e| StoreError::Fatal(Box::new(e)))?,
+                })
+            })
+            .collect()
+    }
+
+    async fn record_finding(&self, finding: &Finding) -> Result<(), StoreError> {
+        sqlx::query(
+            "INSERT INTO model_findings (provider, model, verdict, checked_at) \
+             VALUES (?, ?, ?, ?) ON CONFLICT (provider, model) \
+             DO UPDATE SET verdict = excluded.verdict, checked_at = excluded.checked_at",
+        )
+        .bind(&finding.provider)
+        .bind(&finding.model)
+        .bind(written(&finding.verdict)?)
+        .bind(finding.checked_at.as_millisecond())
+        .execute(&self.pool)
+        .await
+        .map_err(classify)?;
+        Ok(())
+    }
+}
+
+fn written(value: &impl serde::Serialize) -> Result<String, StoreError> {
+    serde_json::to_string(value).map_err(|e| StoreError::Fatal(Box::new(e)))
+}
+
+fn read<T: serde::de::DeserializeOwned>(document: &str) -> Result<T, StoreError> {
+    serde_json::from_str(document).map_err(|e| StoreError::Fatal(Box::new(e)))
+}
+
+fn read_all<T: serde::de::DeserializeOwned>(documents: &[String]) -> Result<Vec<T>, StoreError> {
+    documents.iter().map(|d| read(d)).collect()
 }
 
 fn fatal(message: &str) -> StoreError {

@@ -44,14 +44,18 @@ use tracing::{info, warn};
 
 pub use tierswitch_core;
 pub use tierswitch_core::application::{
-    Clock, KeyStore, Ledger, Method, Request, Response, RoutingStore, StoreError, SystemClock,
-    Transport, TransportError,
+    CatalogStore, Clock, FindingStore, KeyStore, Ledger, Method, Request, Response, RoutingStore,
+    StoreError, SystemClock, Transport, TransportError,
 };
-pub use tierswitch_core::domain::catalog::{Billing, Catalog, KeyCheck, ProviderSpec};
+pub use tierswitch_core::domain::catalog::{
+    Billing, Catalog, EmbeddingSpec, KeyCheck, Kind, ModelSpec, ProviderSpec,
+};
+pub use tierswitch_core::domain::discovery::{Finding, Verdict};
 pub use tierswitch_core::domain::failure::{Cooldown, Failure};
 pub use tierswitch_core::domain::keys::{KeyId, ProviderKey, Secret};
 pub use tierswitch_core::domain::{Health, Mode, ProviderState, Routing, RoutingError};
 
+use tierswitch_core::domain::discovery::effective;
 use tierswitch_core::domain::failure::{parse_retry_after, stated_retry};
 use tierswitch_core::domain::plan::{
     BUDGET, Choice, MAX_ATTEMPTS, Needs, Order, Penalties, Strikes, attempts, chain,
@@ -186,6 +190,19 @@ pub struct Answer {
     pub response: Response,
 }
 
+/// The catalogue as a project keeps it: `base` (the compiled-in one,
+/// usually) with the store's own entries laid over it, as the store's
+/// findings correct it at `now`. Hand it to [`Builder::catalog`].
+pub async fn stored_catalog<C: CatalogStore + FindingStore>(
+    base: Catalog,
+    store: &C,
+    now: Timestamp,
+) -> Result<Catalog, StoreError> {
+    let entries = store.entries().await?;
+    let findings = store.findings().await?;
+    Ok(effective(base.overlaid(entries), &findings, now))
+}
+
 /// Builds a [`Switch`].
 pub struct Builder<S, T> {
     store: S,
@@ -198,7 +215,8 @@ pub struct Builder<S, T> {
 }
 
 impl<S: Store, T: Transport> Builder<S, T> {
-    /// The providers and models to route among. Default: none.
+    /// The providers and models to route among: only those it can route
+    /// are kept ([`Catalog::routable`]). Default: none.
     pub fn catalog(mut self, catalog: Catalog) -> Self {
         self.catalog = catalog;
         self
@@ -240,10 +258,13 @@ impl<S: Store, T: Transport> Builder<S, T> {
     /// known now), the configured keys taken, the keys and cooldowns read.
     pub async fn build(self) -> Result<Switch<S, T>, StoreError> {
         let own: Vec<String> = self.own.iter().map(|p| p.id.clone()).collect();
-        let mut catalog = self.catalog.merged(Catalog {
-            providers: self.own,
-            models: Vec::new(),
-        });
+        let mut catalog = self
+            .catalog
+            .merged(Catalog {
+                providers: self.own,
+                ..Catalog::default()
+            })
+            .routable();
         // Own providers first, in the order given (the sort is stable).
         catalog
             .providers

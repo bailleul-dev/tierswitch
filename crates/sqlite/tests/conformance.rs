@@ -5,3 +5,8 @@ tierswitch_testkit::conformance_tests!(
         .await
         .expect("in-memory database")
 );
+tierswitch_testkit::catalog_conformance_tests!(
+    tierswitch_sqlite::SqliteStore::open_in_memory()
+        .await
+        .expect("in-memory database")
+);

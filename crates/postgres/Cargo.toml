@@ -1,0 +1,33 @@
+[package]
+name = "tierswitch-postgres"
+description = "Reference Postgres store for tierswitch: the routing, the providers' keys, what each key used and what is left aside, in a schema of its own."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+jiff.workspace = true
+tierswitch-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx = { workspace = true, features = ["postgres"] }
+
+[dev-dependencies]
+tierswitch-testkit.workspace = true
+tokio = { workspace = true, features = ["rt", "macros"] }
+
+
+[lints]
+workspace = true
+
+[features]
+# Runs the conformance suites against the database TIERSWITCH_POSTGRES_URL
+# names: `cargo test -p tierswitch-postgres --features conformance`.
+conformance = []
+
+[[test]]
+name = "conformance"
+required-features = ["conformance"]

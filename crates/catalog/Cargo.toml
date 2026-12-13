@@ -1,6 +1,6 @@
 [package]
 name = "tierswitch-catalog"
-description = "The reference catalogue of tierswitch: the free tiers of many providers (from tiersurf and freellmapi, MIT) and the paid providers."
+description = "The reference catalogue of language model providers: free tiers, chat and embedding models, paid providers. Canonical data, compiled in."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

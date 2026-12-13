@@ -1,20 +1,29 @@
 //! # tierswitch-catalog
 //!
-//! The reference catalogue, compiled in: the free tiers of many providers,
-//! read from tiersurf's catalogue (`data/providers.toml`, `data/models.toml`,
-//! MIT, itself transcribed from freellmapi, MIT), and the paid providers
-//! (`data/paid.toml`), each with its model for every tier.
+//! The reference catalogue of language model providers, compiled in. These
+//! files are the canonical ones; tiersurf and every other project read them
+//! from here:
 //!
-//! Of the free ones, only the providers that speak OpenAI's Chat
-//! Completions, need a key and stream are kept; the fields tierswitch does
-//! not use are ignored. A [`Catalog`] is plain data: a project may build its
-//! own, or add to this one with [`Catalog::merged`].
+//! - `data/providers.toml` and `data/models.toml`: the free tiers of many
+//!   providers, their chat models and embedding models (MIT, first
+//!   transcribed from freellmapi, MIT), whatever their protocol;
+//! - `data/paid.toml`: the paid providers, each with its model for every
+//!   tier.
+//!
+//! The whole catalogue is kept, providers a switch cannot route to
+//! included (Responses, Puter, keyless, not streaming): a switch takes
+//! [`Catalog::routable`]. A [`Catalog`] is plain data: a project may build
+//! its own, lay its own entries over this one ([`Catalog::overlaid`], kept
+//! in a [`CatalogStore`]) or add whole providers ([`Catalog::merged`]).
+//!
+//! [`CatalogStore`]: tierswitch_core::application::CatalogStore
 
 use std::collections::BTreeMap;
 
 use serde::Deserialize;
 use tierswitch_core::domain::catalog::{
-    Billing, Catalog, KeyCheck, ModelSpec, ProviderSpec, Quirks,
+    Billing, Catalog, EmbedApi, EmbedStyle, EmbeddingSpec, KeyCheck, Kind, ModelSpec, ProviderSpec,
+    Quirks,
 };
 use tierswitch_core::domain::quota::Limits;
 
@@ -27,6 +36,14 @@ const PAID: &str = include_str!("../data/paid.toml");
 pub fn builtin() -> Result<Catalog, String> {
     Ok(free()?.merged(paid()?))
 }
+
+/// The providers of `data/providers.toml`, as text: for a project that
+/// reads the files itself.
+pub const PROVIDERS_TOML: &str = PROVIDERS;
+/// The models of `data/models.toml`, as text.
+pub const MODELS_TOML: &str = MODELS;
+/// The paid providers of `data/paid.toml`, as text.
+pub const PAID_TOML: &str = PAID;
 
 /// The free providers compiled in.
 pub fn free() -> Result<Catalog, String> {
@@ -43,17 +60,19 @@ pub fn parse_paid(text: &str) -> Result<Catalog, String> {
     let file: PaidFile = toml::from_str(text).map_err(|e| format!("paid providers: {e}"))?;
     Ok(Catalog {
         providers: file.provider.into_iter().map(Paid::into_spec).collect(),
-        models: Vec::new(),
+        ..Catalog::default()
     })
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct PaidFile {
     #[serde(default)]
     provider: Vec<Paid>,
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Paid {
     id: String,
     name: String,
@@ -82,58 +101,61 @@ impl Paid {
             timeout_secs: self.timeout_secs,
             compound_key: self.compound_key,
             key_check: KeyCheck::Ping,
-            validate_url: None,
-            validate_fallback_url: None,
-            quirks: Quirks::default(),
-            account: Limits::default(),
             billing: Billing::Paid {
                 credits_url: self.credits_url,
             },
             tiers: self.tiers,
             extra_body: self.extra_body,
+            ..ProviderSpec::default()
         }
     }
 }
 
-/// A catalogue from tiersurf's two files.
+/// A catalogue from the two files `data/providers.toml` and
+/// `data/models.toml` are written as; an unknown field is refused.
 pub fn parse(providers: &str, models: &str) -> Result<Catalog, String> {
     let providers: ProvidersFile =
         toml::from_str(providers).map_err(|e| format!("catalogue providers: {e}"))?;
     let models: ModelsFile =
         toml::from_str(models).map_err(|e| format!("catalogue models: {e}"))?;
-    let providers: Vec<ProviderSpec> = providers
-        .provider
-        .into_iter()
-        .filter(Provider::kept)
-        .map(Provider::into_spec)
-        .collect();
-    let models = models
-        .model
-        .into_iter()
-        .filter(|m| m.enabled && providers.iter().any(|p| p.id == m.provider))
-        .map(Model::into_spec)
-        .collect();
-    Ok(Catalog { providers, models })
+    Ok(Catalog {
+        providers: providers
+            .provider
+            .into_iter()
+            .map(Provider::into_spec)
+            .collect(),
+        models: models.model.into_iter().map(Model::into_spec).collect(),
+        embeddings: models
+            .embedding
+            .into_iter()
+            .map(Embedding::into_spec)
+            .collect(),
+    })
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ProvidersFile {
     #[serde(default)]
     provider: Vec<Provider>,
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ModelsFile {
     #[serde(default)]
     model: Vec<Model>,
+    #[serde(default)]
+    embedding: Vec<Embedding>,
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Provider {
     id: String,
     name: String,
     #[serde(default)]
-    kind: Option<String>,
+    kind: Kind,
     base_url: String,
     #[serde(default)]
     headers: BTreeMap<String, String>,
@@ -144,9 +166,13 @@ struct Provider {
     #[serde(default)]
     billed: bool,
     #[serde(default)]
+    adopt: Option<String>,
+    #[serde(default)]
+    anonymous_key: Option<String>,
+    #[serde(default)]
     compound_key: bool,
     #[serde(default)]
-    key_check: Option<String>,
+    key_check: KeyCheck,
     #[serde(default)]
     validate_url: Option<String>,
     #[serde(default)]
@@ -178,6 +204,12 @@ struct Provider {
     #[serde(default)]
     background: bool,
     #[serde(default)]
+    embed_style: EmbedStyle,
+    #[serde(default)]
+    embed_url: Option<String>,
+    #[serde(default)]
+    embed_params: BTreeMap<String, String>,
+    #[serde(default)]
     rpm: Option<u64>,
     #[serde(default)]
     rpd: Option<u64>,
@@ -190,23 +222,28 @@ fn default_timeout() -> u64 {
 }
 
 impl Provider {
-    /// Chat Completions, with a key, streaming, free.
-    fn kept(&self) -> bool {
-        self.kind.as_deref().is_none_or(|k| k == "openai")
-            && !self.keyless
-            && !self.billed
-            && !self.no_stream
-            && !self.background
-    }
-
     fn into_spec(self) -> ProviderSpec {
         ProviderSpec {
-            key_check: match self.key_check.as_deref() {
-                Some("unauthorized") => KeyCheck::Unauthorized,
-                Some("post") => KeyCheck::Post,
-                Some("skip") => KeyCheck::Skip,
-                _ => KeyCheck::List,
+            id: self.id,
+            name: self.name,
+            kind: self.kind,
+            base_url: self.base_url.trim_end_matches('/').to_owned(),
+            headers: self.headers,
+            timeout_secs: self.timeout_secs,
+            keyless: self.keyless,
+            anonymous_key: self.anonymous_key,
+            adopt: self.adopt,
+            compound_key: self.compound_key,
+            streams: !self.no_stream,
+            background: self.background,
+            embeddings: EmbedApi {
+                style: self.embed_style,
+                url: self.embed_url,
+                params: self.embed_params,
             },
+            key_check: self.key_check,
+            validate_url: self.validate_url,
+            validate_fallback_url: self.validate_fallback_url,
             quirks: Quirks {
                 drop_params: self.drop_params,
                 strict_messages: self.strict_messages,
@@ -226,15 +263,11 @@ impl Provider {
                 tpm: None,
                 tpd: self.tpd,
             },
-            id: self.id,
-            name: self.name,
-            base_url: self.base_url.trim_end_matches('/').to_owned(),
-            headers: self.headers,
-            timeout_secs: self.timeout_secs,
-            compound_key: self.compound_key,
-            validate_url: self.validate_url,
-            validate_fallback_url: self.validate_fallback_url,
-            billing: Billing::Free,
+            billing: if self.billed {
+                Billing::Paid { credits_url: None }
+            } else {
+                Billing::Free
+            },
             tiers: BTreeMap::new(),
             extra_body: serde_json::Value::Null,
         }
@@ -242,9 +275,12 @@ impl Provider {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Model {
     provider: String,
     id: String,
+    #[serde(default)]
+    name: Option<String>,
     #[serde(default = "default_rank")]
     intelligence: u32,
     #[serde(default = "default_rank")]
@@ -280,6 +316,7 @@ impl Model {
         ModelSpec {
             provider: self.provider,
             id: self.id,
+            name: self.name,
             intelligence: self.intelligence,
             speed: self.speed,
             limits: Limits {
@@ -291,6 +328,40 @@ impl Model {
             context: self.context,
             tools: self.tools,
             vision: self.vision,
+            enabled: self.enabled,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Embedding {
+    provider: String,
+    id: String,
+    family: String,
+    #[serde(default)]
+    dimensions: Option<u32>,
+    #[serde(default)]
+    rpm: Option<u64>,
+    #[serde(default)]
+    rpd: Option<u64>,
+    #[serde(default = "yes")]
+    enabled: bool,
+}
+
+impl Embedding {
+    fn into_spec(self) -> EmbeddingSpec {
+        EmbeddingSpec {
+            provider: self.provider,
+            id: self.id,
+            family: self.family,
+            dimensions: self.dimensions,
+            limits: Limits {
+                rpm: self.rpm,
+                rpd: self.rpd,
+                ..Limits::default()
+            },
+            enabled: self.enabled,
         }
     }
 }
@@ -314,19 +385,42 @@ mod tests {
     }
 
     #[test]
-    fn only_free_streaming_chat_completions_with_a_key_are_kept() {
+    fn the_whole_catalogue_is_kept_and_a_switch_takes_what_it_can_route() {
         let catalog = free().expect("catalogue");
-        for gone in [
-            "puter", "sail", "aclide", "aihorde", "ovh", "requesty", "eden",
-        ] {
-            assert!(catalog.provider(gone).is_none(), "{gone}");
-        }
+        let puter = catalog.provider("puter").expect("puter");
+        assert_eq!(puter.kind, Kind::Puter);
+        assert!(catalog.providers.iter().any(|p| p.keyless));
+        assert!(catalog.providers.iter().any(|p| p.billing.is_paid()));
+        assert!(catalog.providers.iter().any(|p| !p.streams));
+        assert!(catalog.models.iter().any(|m| !m.enabled));
+        assert!(catalog.embeddings.len() >= 5);
         assert!(
             catalog
                 .models
                 .iter()
-                .all(|m| catalog.provider(&m.provider).is_some())
+                .chain(std::iter::empty())
+                .all(|m| catalog.provider(&m.provider).is_some()),
+            "every model has its provider"
         );
+        assert!(
+            catalog
+                .embeddings
+                .iter()
+                .all(|m| catalog.provider(&m.provider).is_some()),
+            "every embedding model has its provider"
+        );
+        let routable = catalog.clone().routable();
+        assert!(routable.provider("puter").is_none());
+        assert!(routable.provider("groq").is_some());
+        assert!(routable.models.iter().all(|m| m.enabled));
+        assert!(routable.providers.len() < catalog.providers.len());
+    }
+
+    #[test]
+    fn the_canonical_files_are_given_as_text_too() {
+        assert!(PROVIDERS_TOML.contains("[[provider]]"));
+        assert!(MODELS_TOML.contains("[[embedding]]"));
+        assert!(PAID_TOML.contains("[[provider]]"));
     }
 
     #[test]
@@ -359,7 +453,16 @@ mod tests {
     }
 
     #[test]
-    fn unknown_fields_are_ignored_and_defaults_apply() {
+    fn an_unknown_field_is_refused() {
+        let wrong = parse(
+            "[[provider]]\nid = \"p\"\nname = \"P\"\nbase_url = \"https://p\"\nbase_ulr = \"x\"\n",
+            "",
+        );
+        assert!(wrong.is_err());
+    }
+
+    #[test]
+    fn every_field_is_read_and_defaults_apply() {
         let catalog = parse(
             r#"
             [[provider]]
@@ -387,7 +490,10 @@ mod tests {
         .expect("catalogue");
         assert_eq!(catalog.providers[0].base_url, "https://p.example/v1");
         assert_eq!(catalog.providers[0].timeout_secs, 60);
-        assert_eq!(catalog.models.len(), 1);
+        assert_eq!(catalog.providers[0].adopt.as_deref(), Some(""));
+        assert_eq!(catalog.models.len(), 2);
+        assert!(!catalog.models[1].enabled);
         assert_eq!(catalog.models[0].intelligence, 50);
+        assert_eq!(catalog.embeddings[0].family, "f");
     }
 }

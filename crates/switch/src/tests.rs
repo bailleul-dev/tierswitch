@@ -4,7 +4,6 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use tierswitch_core::domain::catalog::{ModelSpec, Quirks};
 use tierswitch_core::domain::quota::Limits;
 use tierswitch_memory::MemoryStore;
 use tierswitch_testkit::{FakeClock, FakeTransport};
@@ -52,21 +51,14 @@ fn paid(id: &str, host: &str) -> ProviderSpec {
         id: id.into(),
         name: id.into(),
         base_url: format!("https://{host}/v1"),
-        headers: BTreeMap::new(),
-        timeout_secs: 60,
-        compound_key: false,
         key_check: KeyCheck::Ping,
-        validate_url: None,
-        validate_fallback_url: None,
-        quirks: Quirks::default(),
-        account: Limits::default(),
         billing: Billing::Paid { credits_url: None },
         tiers: [
             ("small".to_owned(), format!("{id}-small")),
             ("medium".to_owned(), format!("{id}-medium")),
         ]
         .into(),
-        extra_body: Value::Null,
+        ..ProviderSpec::default()
     }
 }
 
@@ -82,9 +74,8 @@ fn free() -> Catalog {
             rpm: Some(1),
             ..Limits::default()
         },
-        context: None,
         tools: true,
-        vision: false,
+        ..ModelSpec::default()
     };
     let mut groq = paid("groq", "groq.test");
     groq.billing = Billing::Free;
@@ -93,6 +84,7 @@ fn free() -> Catalog {
     Catalog {
         providers: vec![groq],
         models: vec![model("smart", 1), model("dumb", 9)],
+        ..Catalog::default()
     }
 }
 
@@ -432,4 +424,55 @@ fn a_failure_is_said_in_a_line() {
     );
     assert_eq!(body["provider"]["sort"], "price");
     assert_eq!(merged(json!({"a": 1}), &Value::Null), json!({"a": 1}));
+}
+
+#[tokio::test]
+async fn the_stored_catalogue_is_the_base_with_its_entries_and_findings() {
+    let store = MemoryStore::new();
+    let mut slower = free().models[1].clone();
+    slower.enabled = false;
+    store.put_model(&slower).await.expect("an entry");
+    let mut codex = paid("codex", "codex.test");
+    codex.kind = Kind::Responses;
+    store.put_provider(&codex).await.expect("an entry");
+    store
+        .record_finding(&Finding {
+            provider: "groq".into(),
+            model: "new".into(),
+            verdict: Verdict::Works {
+                tools: true,
+                vision: true,
+            },
+            checked_at: Timestamp::from_second(1).expect("instant"),
+        })
+        .await
+        .expect("a finding");
+    let now = Timestamp::from_second(2).expect("instant");
+    let catalog = stored_catalog(free(), &store, now)
+        .await
+        .expect("catalogue");
+    let models: Vec<(&str, bool)> = catalog
+        .models
+        .iter()
+        .map(|m| (m.id.as_str(), m.enabled))
+        .collect();
+    assert_eq!(models, [("smart", true), ("dumb", false), ("new", true)]);
+    let switch = Switch::builder(store, transport(&[]))
+        .catalog(catalog)
+        .build()
+        .await
+        .expect("a switch");
+    let ids: Vec<&str> = switch.providers().iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, ["groq"], "a Responses provider is not routed");
+    let routed: Vec<&str> = switch
+        .catalog()
+        .models
+        .iter()
+        .map(|m| m.id.as_str())
+        .collect();
+    assert_eq!(
+        routed,
+        ["smart", "new"],
+        "a model switched off is not routed"
+    );
 }

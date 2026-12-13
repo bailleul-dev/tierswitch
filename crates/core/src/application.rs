@@ -16,6 +16,8 @@ use futures_util::StreamExt as _;
 use jiff::Timestamp;
 
 use crate::domain::Routing;
+use crate::domain::catalog::{Catalog, EmbeddingSpec, ModelSpec, ProviderSpec};
+use crate::domain::discovery::Finding;
 use crate::domain::failure::Cooldown;
 use crate::domain::keys::{KeyId, ProviderKey};
 use crate::domain::quota::Used;
@@ -96,6 +98,55 @@ pub trait Ledger: Send + Sync {
         &self,
         before: Timestamp,
         now: Timestamp,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
+}
+
+/// Where a project keeps its own catalogue entries, laid over the
+/// compiled-in catalogue with [`Catalog::overlaid`]: a provider of its own,
+/// a model the catalogue lacks, one switched off, quotas corrected.
+pub trait CatalogStore: Send + Sync {
+    /// The entries kept: providers by id, models and embedding models by
+    /// provider and id.
+    fn entries(&self) -> impl Future<Output = Result<Catalog, StoreError>> + Send;
+    /// Keeps `provider`, replacing the entry of the same id.
+    fn put_provider(
+        &self,
+        provider: &ProviderSpec,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Forgets the provider entry `id`, and its model and embedding entries;
+    /// whether there was one.
+    fn remove_provider(&self, id: &str) -> impl Future<Output = Result<bool, StoreError>> + Send;
+    /// Keeps `model`, replacing the entry of the same provider and id.
+    fn put_model(&self, model: &ModelSpec) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Forgets the model entry `id` of `provider`; whether there was one.
+    fn remove_model(
+        &self,
+        provider: &str,
+        id: &str,
+    ) -> impl Future<Output = Result<bool, StoreError>> + Send;
+    /// Keeps `embedding`, replacing the entry of the same provider and id.
+    fn put_embedding(
+        &self,
+        embedding: &EmbeddingSpec,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send;
+    /// Forgets the embedding entry `id` of `provider`; whether there was one.
+    fn remove_embedding(
+        &self,
+        provider: &str,
+        id: &str,
+    ) -> impl Future<Output = Result<bool, StoreError>> + Send;
+}
+
+/// Where what a probe of the providers found is kept: one finding per
+/// provider and model, the latest. See
+/// [`effective`](crate::domain::discovery::effective).
+pub trait FindingStore: Send + Sync {
+    /// Every finding, by provider then model.
+    fn findings(&self) -> impl Future<Output = Result<Vec<Finding>, StoreError>> + Send;
+    /// Keeps `finding`, replacing the one of the same provider and model.
+    fn record_finding(
+        &self,
+        finding: &Finding,
     ) -> impl Future<Output = Result<(), StoreError>> + Send;
 }
 

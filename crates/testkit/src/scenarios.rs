@@ -220,3 +220,173 @@ pub async fn cooldowns_are_kept_replaced_and_lifted(store: impl Ledger) {
     store.warm("groq", &one).await.expect("warm");
     assert!(store.cooldowns().await.expect("cooldowns").is_empty());
 }
+
+// The catalogue and the findings.
+
+use tierswitch_core::application::{CatalogStore, FindingStore};
+use tierswitch_core::domain::catalog::{
+    Billing, Catalog, EmbeddingSpec, Kind, ModelSpec, ProviderSpec,
+};
+use tierswitch_core::domain::discovery::{Finding, Verdict};
+use tierswitch_core::domain::quota::Limits;
+
+fn provider(id: &str) -> ProviderSpec {
+    ProviderSpec {
+        id: id.into(),
+        name: format!("{id} AI"),
+        kind: Kind::OpenAi,
+        base_url: format!("https://{id}.example/v1"),
+        headers: [("X-Title".to_owned(), "tierswitch".to_owned())].into(),
+        compound_key: true,
+        account: Limits {
+            rpm: Some(30),
+            rpd: Some(1000),
+            tpm: None,
+            tpd: Some(500_000),
+        },
+        billing: Billing::Paid {
+            credits_url: Some(format!("https://{id}.example/credits")),
+        },
+        tiers: [("medium".to_owned(), "big-one".to_owned())].into(),
+        extra_body: serde_json::json!({"provider": {"data_collection": "deny"}}),
+        ..ProviderSpec::default()
+    }
+}
+
+fn model(provider: &str, id: &str) -> ModelSpec {
+    ModelSpec {
+        provider: provider.into(),
+        id: id.into(),
+        name: Some(format!("{id} model")),
+        intelligence: 3,
+        speed: 7,
+        limits: Limits {
+            rpm: Some(10),
+            ..Limits::default()
+        },
+        context: Some(128_000),
+        tools: true,
+        vision: false,
+        enabled: true,
+    }
+}
+
+fn embedding(provider: &str, id: &str) -> EmbeddingSpec {
+    EmbeddingSpec {
+        provider: provider.into(),
+        id: id.into(),
+        family: "bge-m3".into(),
+        dimensions: Some(1024),
+        ..EmbeddingSpec::default()
+    }
+}
+
+/// A store that kept nothing holds no entry and no finding.
+pub async fn a_new_store_holds_no_entries_nor_findings(store: impl CatalogStore + FindingStore) {
+    assert_eq!(store.entries().await.expect("entries"), Catalog::default());
+    assert!(store.findings().await.expect("findings").is_empty());
+}
+
+/// Entries come back whole, providers by id, models by provider and id; a
+/// second put replaces the first.
+pub async fn entries_are_kept_whole_and_replaced(store: impl CatalogStore) {
+    store.put_provider(&provider("zeta")).await.expect("put");
+    store.put_provider(&provider("alpha")).await.expect("put");
+    store.put_model(&model("zeta", "m2")).await.expect("put");
+    store.put_model(&model("alpha", "m1")).await.expect("put");
+    store.put_model(&model("zeta", "m1")).await.expect("put");
+    store
+        .put_embedding(&embedding("alpha", "bge"))
+        .await
+        .expect("put");
+    let kept = store.entries().await.expect("entries");
+    assert_eq!(kept.providers, [provider("alpha"), provider("zeta")]);
+    assert_eq!(
+        kept.models,
+        [
+            model("alpha", "m1"),
+            model("zeta", "m1"),
+            model("zeta", "m2")
+        ]
+    );
+    assert_eq!(kept.embeddings, [embedding("alpha", "bge")]);
+
+    let mut renamed = provider("alpha");
+    renamed.name = "Alpha".into();
+    renamed.billing = Billing::Free;
+    store.put_provider(&renamed).await.expect("put again");
+    let mut off = model("zeta", "m1");
+    off.enabled = false;
+    store.put_model(&off).await.expect("put again");
+    let kept = store.entries().await.expect("entries");
+    assert_eq!(kept.providers, [renamed, provider("zeta")]);
+    assert_eq!(
+        kept.models,
+        [model("alpha", "m1"), off, model("zeta", "m2")]
+    );
+}
+
+/// A provider entry removed takes its model and embedding entries with it;
+/// removing says whether there was something.
+pub async fn a_provider_removed_takes_its_entries_with_it(store: impl CatalogStore) {
+    store.put_provider(&provider("alpha")).await.expect("put");
+    store.put_model(&model("alpha", "m1")).await.expect("put");
+    store.put_model(&model("beta", "m1")).await.expect("put");
+    store
+        .put_embedding(&embedding("alpha", "bge"))
+        .await
+        .expect("put");
+    store
+        .put_embedding(&embedding("beta", "bge"))
+        .await
+        .expect("put");
+    assert!(store.remove_provider("alpha").await.expect("remove"));
+    assert!(!store.remove_provider("alpha").await.expect("remove again"));
+    let kept = store.entries().await.expect("entries");
+    assert!(kept.providers.is_empty());
+    assert_eq!(kept.models, [model("beta", "m1")]);
+    assert_eq!(kept.embeddings, [embedding("beta", "bge")]);
+    assert!(store.remove_model("beta", "m1").await.expect("remove"));
+    assert!(
+        !store
+            .remove_model("beta", "m1")
+            .await
+            .expect("remove again")
+    );
+    assert!(store.remove_embedding("beta", "bge").await.expect("remove"));
+    assert!(!store.remove_embedding("beta", "bge").await.expect("again"));
+    assert_eq!(store.entries().await.expect("entries"), Catalog::default());
+}
+
+/// One finding per provider and model, the latest, by provider then model.
+pub async fn findings_are_kept_one_per_model(store: impl FindingStore) {
+    let found = |provider: &str, model: &str, verdict, second| Finding {
+        provider: provider.into(),
+        model: model.into(),
+        verdict,
+        checked_at: Timestamp::from_second(second).expect("instant"),
+    };
+    let works = Verdict::Works {
+        tools: true,
+        vision: false,
+    };
+    store
+        .record_finding(&found("zeta", "m", Verdict::Gone, 10))
+        .await
+        .expect("record");
+    store
+        .record_finding(&found("alpha", "m", Verdict::Unfit, 11))
+        .await
+        .expect("record");
+    store
+        .record_finding(&found("alpha", "m", works, 12))
+        .await
+        .expect("record again");
+    assert_eq!(
+        store.findings().await.expect("findings"),
+        [
+            found("alpha", "m", works, 12),
+            found("zeta", "m", Verdict::Gone, 10)
+        ]
+    );
+}

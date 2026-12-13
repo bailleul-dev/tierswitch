@@ -8,6 +8,7 @@
 //! - R5: the order holds every known provider once, and only them.
 
 pub mod catalog;
+pub mod discovery;
 pub mod failure;
 pub mod keys;
 pub mod plan;

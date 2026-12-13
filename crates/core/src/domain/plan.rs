@@ -98,7 +98,9 @@ pub fn chain<'a>(
     needs: &Needs,
     penalty: impl Fn(&ModelSpec) -> u32,
 ) -> Vec<&'a ModelSpec> {
-    let mut models: Vec<&ModelSpec> = models.filter(|m| m.tools && needs.met_by(m)).collect();
+    let mut models: Vec<&ModelSpec> = models
+        .filter(|m| m.enabled && m.tools && needs.met_by(m))
+        .collect();
     models.sort_by_key(|m| match order {
         Order::Smart => (m.intelligence + penalty(m), m.speed),
         Order::Fast => (m.speed + penalty(m), m.intelligence),
@@ -230,12 +232,14 @@ mod tests {
         ModelSpec {
             provider: "groq".into(),
             id: id.into(),
+            name: None,
             intelligence,
             speed,
             limits: Limits::default(),
             context: Some(8000),
             tools,
             vision: false,
+            enabled: true,
         }
     }
 

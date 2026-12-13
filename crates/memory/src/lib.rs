@@ -1,14 +1,19 @@
 //! # tierswitch-memory
 //!
-//! The reference in-memory [`RoutingStore`], [`KeyStore`] and [`Ledger`]:
+//! The reference in-memory [`RoutingStore`], [`KeyStore`], [`Ledger`],
+//! [`CatalogStore`] and [`FindingStore`]:
 //! for a project that keeps nothing between runs (its keys come from its
 //! own configuration each time), and for tests. Clones share one store.
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use jiff::Timestamp;
-use tierswitch_core::application::{KeyStore, Ledger, RoutingStore, StoreError};
+use tierswitch_core::application::{
+    CatalogStore, FindingStore, KeyStore, Ledger, RoutingStore, StoreError,
+};
 use tierswitch_core::domain::Routing;
+use tierswitch_core::domain::catalog::{Catalog, EmbeddingSpec, ModelSpec, ProviderSpec};
+use tierswitch_core::domain::discovery::Finding;
 use tierswitch_core::domain::failure::Cooldown;
 use tierswitch_core::domain::keys::{KeyId, ProviderKey};
 use tierswitch_core::domain::quota::Used;
@@ -21,6 +26,8 @@ struct State {
     /// (at, provider, model, key, tokens)
     usage: Vec<(Timestamp, String, String, KeyId, u64)>,
     cooldowns: Vec<Cooldown>,
+    entries: Catalog,
+    findings: Vec<Finding>,
 }
 
 /// The store, in memory.
@@ -168,6 +175,93 @@ impl Ledger for MemoryStore {
         let mut state = self.state();
         state.usage.retain(|(at, ..)| *at >= before);
         state.cooldowns.retain(|c| c.until > now);
+        Ok(())
+    }
+}
+
+impl CatalogStore for MemoryStore {
+    async fn entries(&self) -> Result<Catalog, StoreError> {
+        let mut entries = self.state().entries.clone();
+        entries.providers.sort_by(|a, b| a.id.cmp(&b.id));
+        entries
+            .models
+            .sort_by(|a, b| (&a.provider, &a.id).cmp(&(&b.provider, &b.id)));
+        entries
+            .embeddings
+            .sort_by(|a, b| (&a.provider, &a.id).cmp(&(&b.provider, &b.id)));
+        Ok(entries)
+    }
+
+    async fn put_provider(&self, provider: &ProviderSpec) -> Result<(), StoreError> {
+        let mut state = self.state();
+        state.entries.providers.retain(|p| p.id != provider.id);
+        state.entries.providers.push(provider.clone());
+        Ok(())
+    }
+
+    async fn remove_provider(&self, id: &str) -> Result<bool, StoreError> {
+        let mut state = self.state();
+        let before = state.entries.providers.len();
+        state.entries.providers.retain(|p| p.id != id);
+        state.entries.models.retain(|m| m.provider != id);
+        state.entries.embeddings.retain(|m| m.provider != id);
+        Ok(state.entries.providers.len() != before)
+    }
+
+    async fn put_model(&self, model: &ModelSpec) -> Result<(), StoreError> {
+        let mut state = self.state();
+        state
+            .entries
+            .models
+            .retain(|m| !(m.provider == model.provider && m.id == model.id));
+        state.entries.models.push(model.clone());
+        Ok(())
+    }
+
+    async fn remove_model(&self, provider: &str, id: &str) -> Result<bool, StoreError> {
+        let mut state = self.state();
+        let before = state.entries.models.len();
+        state
+            .entries
+            .models
+            .retain(|m| !(m.provider == provider && m.id == id));
+        Ok(state.entries.models.len() != before)
+    }
+
+    async fn put_embedding(&self, embedding: &EmbeddingSpec) -> Result<(), StoreError> {
+        let mut state = self.state();
+        state
+            .entries
+            .embeddings
+            .retain(|m| !(m.provider == embedding.provider && m.id == embedding.id));
+        state.entries.embeddings.push(embedding.clone());
+        Ok(())
+    }
+
+    async fn remove_embedding(&self, provider: &str, id: &str) -> Result<bool, StoreError> {
+        let mut state = self.state();
+        let before = state.entries.embeddings.len();
+        state
+            .entries
+            .embeddings
+            .retain(|m| !(m.provider == provider && m.id == id));
+        Ok(state.entries.embeddings.len() != before)
+    }
+}
+
+impl FindingStore for MemoryStore {
+    async fn findings(&self) -> Result<Vec<Finding>, StoreError> {
+        let mut findings = self.state().findings.clone();
+        findings.sort_by(|a, b| (&a.provider, &a.model).cmp(&(&b.provider, &b.model)));
+        Ok(findings)
+    }
+
+    async fn record_finding(&self, finding: &Finding) -> Result<(), StoreError> {
+        let mut state = self.state();
+        state
+            .findings
+            .retain(|f| !(f.provider == finding.provider && f.model == finding.model));
+        state.findings.push(finding.clone());
         Ok(())
     }
 }
