@@ -63,6 +63,16 @@ pub trait KeyStore: Send + Sync {
     fn mark_imported(&self, id: &KeyId) -> impl Future<Output = Result<(), StoreError>> + Send;
 }
 
+/// Seals a provider's key before a store keeps it, and opens it again: a
+/// store given one keeps only what [`KeySealer::seal`] made. The key's id
+/// is still its own (the start of its SHA-256), not the sealed text's.
+pub trait KeySealer: Send + Sync {
+    /// `raw`, sealed.
+    fn seal(&self, raw: &str) -> Result<String, BoxError>;
+    /// What [`KeySealer::seal`] made, opened.
+    fn open(&self, sealed: &str) -> Result<String, BoxError>;
+}
+
 /// What each key used, and what is left aside (K2 and K3).
 pub trait Ledger: Send + Sync {
     /// What `key` of `provider` used since `since`: on `model`, or on all

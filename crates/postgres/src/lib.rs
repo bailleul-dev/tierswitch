@@ -9,9 +9,12 @@
 //! otherwise), its migrations' record included, so that it can share a
 //! database with a project's tables. Several switches may share one store.
 //!
-//! Keys are kept as they are: give the store its own role, and protect the
-//! database (TLS, encryption at rest, backups) accordingly.
+//! Keys are kept as they are, unless the store is given a [`KeySealer`]
+//! ([`PostgresStore::sealing`]): it then keeps them sealed, and seals those
+//! it kept as they were. Either way, give the store its own role, and
+//! protect the database (TLS, encryption at rest, backups) accordingly.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use jiff::Timestamp;
@@ -19,7 +22,7 @@ use sqlx::PgPool;
 pub use sqlx::postgres::PgConnectOptions;
 use sqlx::postgres::PgPoolOptions;
 use tierswitch_core::application::{
-    BoxError, CatalogStore, FindingStore, KeyStore, Ledger, RoutingStore, StoreError,
+    BoxError, CatalogStore, FindingStore, KeySealer, KeyStore, Ledger, RoutingStore, StoreError,
 };
 use tierswitch_core::domain::Routing;
 use tierswitch_core::domain::catalog::{Catalog, EmbeddingSpec, ModelSpec, ProviderSpec};
@@ -34,9 +37,19 @@ static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!();
 pub const DEFAULT_SCHEMA: &str = "tierswitch";
 
 /// The store, backed by a Postgres database.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct PostgresStore {
     pool: PgPool,
+    sealer: Option<Arc<dyn KeySealer>>,
+}
+
+impl std::fmt::Debug for PostgresStore {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PostgresStore")
+            .field("pool", &self.pool)
+            .field("sealed", &self.sealer.is_some())
+            .finish()
+    }
 }
 
 impl PostgresStore {
@@ -92,7 +105,33 @@ impl PostgresStore {
             .run(&pool)
             .await
             .map_err(|e| StoreError::Fatal(Box::new(e)))?;
-        Ok(Self { pool })
+        Ok(Self { pool, sealer: None })
+    }
+
+    /// The store, keeping keys sealed by `sealer`: the keys it kept as they
+    /// were are sealed now. Opening sealed keys needs the same sealer, or
+    /// one that opens what it sealed.
+    pub async fn sealing(mut self, sealer: Arc<dyn KeySealer>) -> Result<Self, StoreError> {
+        let plain: Vec<(String, String, String)> =
+            sqlx::query_as("SELECT provider, id, secret FROM provider_keys WHERE NOT sealed")
+                .fetch_all(&self.pool)
+                .await
+                .map_err(classify)?;
+        for (provider, id, secret) in plain {
+            let sealed = sealer.seal(&secret).map_err(StoreError::Fatal)?;
+            sqlx::query(
+                "UPDATE provider_keys SET secret = $3, sealed = TRUE \
+                 WHERE provider = $1 AND id = $2 AND NOT sealed",
+            )
+            .bind(&provider)
+            .bind(&id)
+            .bind(sealed)
+            .execute(&self.pool)
+            .await
+            .map_err(classify)?;
+        }
+        self.sealer = Some(sealer);
+        Ok(self)
     }
 
     /// The pool, to close it.
@@ -130,18 +169,25 @@ impl RoutingStore for PostgresStore {
 
 impl KeyStore for PostgresStore {
     async fn keys(&self) -> Result<Vec<ProviderKey>, StoreError> {
-        let rows: Vec<(String, String, String)> = sqlx::query_as(
-            "SELECT provider, secret, added_at FROM provider_keys \
+        let rows: Vec<(String, String, String, bool)> = sqlx::query_as(
+            "SELECT provider, secret, added_at, sealed FROM provider_keys \
              ORDER BY provider, added_at, id",
         )
         .fetch_all(&self.pool)
         .await
         .map_err(classify)?;
         rows.into_iter()
-            .map(|(provider, secret, added_at)| {
+            .map(|(provider, secret, added_at, sealed)| {
+                let raw = match (sealed, &self.sealer) {
+                    (false, _) => secret,
+                    (true, Some(sealer)) => sealer.open(&secret).map_err(StoreError::Fatal)?,
+                    (true, None) => {
+                        return Err(fatal("the keys are sealed: give the store its sealer"));
+                    }
+                };
                 Ok(ProviderKey {
                     provider,
-                    secret: Secret::new(&secret).ok_or_else(|| fatal("an empty key is kept"))?,
+                    secret: Secret::new(&raw).ok_or_else(|| fatal("an empty key is kept"))?,
                     added_at: added_at
                         .parse()
                         .map_err(|e| StoreError::Fatal(Box::new(e)))?,
@@ -151,14 +197,21 @@ impl KeyStore for PostgresStore {
     }
 
     async fn add(&self, key: &ProviderKey) -> Result<bool, StoreError> {
+        let secret = match &self.sealer {
+            Some(sealer) => sealer
+                .seal(key.secret.expose())
+                .map_err(StoreError::Fatal)?,
+            None => key.secret.expose().to_owned(),
+        };
         let done = sqlx::query(
-            "INSERT INTO provider_keys (provider, id, secret, added_at) VALUES ($1, $2, $3, $4) \
-             ON CONFLICT (provider, id) DO NOTHING",
+            "INSERT INTO provider_keys (provider, id, secret, added_at, sealed) \
+             VALUES ($1, $2, $3, $4, $5) ON CONFLICT (provider, id) DO NOTHING",
         )
         .bind(&key.provider)
         .bind(key.id().as_str())
-        .bind(key.secret.expose())
+        .bind(secret)
         .bind(key.added_at.to_string())
+        .bind(self.sealer.is_some())
         .execute(&self.pool)
         .await
         .map_err(classify)?;

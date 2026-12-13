@@ -27,12 +27,12 @@ returned, and hands the provider's answer back as a stream, as it came.
 
 ```toml
 [dependencies]
-tierswitch = { git = "https://github.com/bailleul-dev/tierswitch", tag = "v0.2.0" }
-tierswitch-catalog = { git = "https://github.com/bailleul-dev/tierswitch", tag = "v0.2.0" }
-tierswitch-sqlite = { git = "https://github.com/bailleul-dev/tierswitch", tag = "v0.2.0" }
-tierswitch-reqwest = { git = "https://github.com/bailleul-dev/tierswitch", tag = "v0.2.0" }
+tierswitch = { git = "https://github.com/bailleul-dev/tierswitch", tag = "v0.3.0" }
+tierswitch-catalog = { git = "https://github.com/bailleul-dev/tierswitch", tag = "v0.3.0" }
+tierswitch-sqlite = { git = "https://github.com/bailleul-dev/tierswitch", tag = "v0.3.0" }
+tierswitch-reqwest = { git = "https://github.com/bailleul-dev/tierswitch", tag = "v0.3.0" }
 # or, in place of tierswitch-sqlite:
-tierswitch-postgres = { git = "https://github.com/bailleul-dev/tierswitch", tag = "v0.2.0" }
+tierswitch-postgres = { git = "https://github.com/bailleul-dev/tierswitch", tag = "v0.3.0" }
 ```
 
 ```rust
@@ -90,9 +90,13 @@ See `crates/switch/examples/basic.rs`.
   default), each is taken in the store once: removed later, it stays
   removed. `persistent_keys(false)` keeps them in memory only, and refuses
   `add_key`: say so when your store cannot hold secrets.
-- Keys are stored as they are. Open SQLite with a key (SQLCipher) through the
-  `SqliteConnectOptions` you pass, or keep the file otherwise protected. On
-  Postgres, give the store its own role and protect the database.
+- Keys are stored as they are, unless the store seals them. On Postgres,
+  `PostgresStore::sealing(sealer)` keeps them sealed by a `KeySealer` of
+  yours (`seal` and `open`, with your cipher and your key), and seals those
+  it kept as they were; a key is still known by its own id. Give the store
+  its own role and protect the database all the same. Open SQLite with a
+  key (SQLCipher) through the `SqliteConnectOptions` you pass, or keep the
+  file otherwise protected.
 - A cooldown's `reason` is a stable code (`auth`, `payment`, `rate_limited`…,
   see `Failure::code`): say it in your own words.
 

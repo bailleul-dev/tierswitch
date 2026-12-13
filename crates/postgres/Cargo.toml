@@ -31,3 +31,7 @@ conformance = []
 [[test]]
 name = "conformance"
 required-features = ["conformance"]
+
+[[test]]
+name = "sealing"
+required-features = ["conformance"]

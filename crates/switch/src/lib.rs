@@ -44,8 +44,8 @@ use tracing::{info, warn};
 
 pub use tierswitch_core;
 pub use tierswitch_core::application::{
-    CatalogStore, Clock, FindingStore, KeyStore, Ledger, Method, Request, Response, RoutingStore,
-    StoreError, SystemClock, Transport, TransportError,
+    CatalogStore, Clock, FindingStore, KeySealer, KeyStore, Ledger, Method, Request, Response,
+    RoutingStore, StoreError, SystemClock, Transport, TransportError,
 };
 pub use tierswitch_core::domain::catalog::{
     Billing, Catalog, EmbeddingSpec, KeyCheck, Kind, ModelSpec, ProviderSpec,
